@@ -221,7 +221,8 @@ class ReportGenerator:
         
         return str(filename)
     
-    def generate_csv(self, valuations: List[Dict[str, Any]], computed_total: float, api_total: float) -> str:
+    # api_total parameter removed while the grand total endpoint is disabled (bug).
+    def generate_csv(self, valuations: List[Dict[str, Any]], computed_total: float) -> str:
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         filename = self.output_dir / f"valuation_{timestamp}.csv"
 
@@ -250,13 +251,15 @@ class ReportGenerator:
 
             writer.writerow([])
             writer.writerow(["GRAND TOTAL (computed)", "", "", "", computed_total])
-            writer.writerow(["GRAND TOTAL (API endpoint)", "", "", "", api_total])
-            writer.writerow(["Difference", "", "", "", computed_total - api_total])
+            # DISABLED: the grand total endpoint has a bug (see RackbeatClient.get_grand_total).
+            # writer.writerow(["GRAND TOTAL (API endpoint)", "", "", "", api_total])
+            # writer.writerow(["Difference", "", "", "", computed_total - api_total])
 
         return str(filename)
     
+    # api_total parameter removed while the grand total endpoint is disabled (bug).
     def generate_console_report(self, valuations: List[Dict[str, Any]],
-                               computed_total: float, api_total: float):
+                               computed_total: float):
         print("\n" + "=" * 80)
         print("LOCATION VALUATIONS (Including Sub-Locations)")
         print("=" * 80)
@@ -276,11 +279,12 @@ class ReportGenerator:
             print(f"\n  {'TOTAL (incl. sub-locations)':.<40} {val['total_value']:>12,.2f}")
             print("-" * 60)
 
-        diff = computed_total - api_total
+        # DISABLED: the grand total endpoint has a bug (see RackbeatClient.get_grand_total).
+        # diff = computed_total - api_total
         print("\n" + "=" * 80)
         print(f"GRAND TOTAL (computed from all locations):      {computed_total:>15,.2f}")
-        print(f"GRAND TOTAL (from API endpoint):                {api_total:>15,.2f}")
-        print(f"Difference:                                     {diff:>+15,.2f}")
+        # print(f"GRAND TOTAL (from API endpoint):                {api_total:>15,.2f}")
+        # print(f"Difference:                                     {diff:>+15,.2f}")
         print(f"Location Count:                                 {len(valuations):>15}")
         print("=" * 80)
 
@@ -319,11 +323,12 @@ def main():
             sys.exit(0)
         
         computed_total = round(sum(v['total_value'] for v in valuations), 2)
-        api_total = client.get_grand_total(date_to)
+        # DISABLED: the grand total endpoint has a bug (see RackbeatClient.get_grand_total).
+        # api_total = client.get_grand_total(date_to)
 
         # Generate console report
         report_gen = ReportGenerator(config)
-        report_gen.generate_console_report(valuations, computed_total, api_total)
+        report_gen.generate_console_report(valuations, computed_total)
 
         # Generate output files based on configuration
         output_format = config.get('output', 'format', 'json').lower()
@@ -335,7 +340,7 @@ def main():
             print(f"\n✓ JSON report saved to: {json_file}")
 
         if output_format in ['csv', 'both']:
-            csv_file = report_gen.generate_csv(valuations, computed_total, api_total)
+            csv_file = report_gen.generate_csv(valuations, computed_total)
             files_generated.append(csv_file)
             print(f"✓ CSV report saved to: {csv_file}")
         

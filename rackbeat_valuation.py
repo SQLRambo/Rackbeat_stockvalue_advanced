@@ -121,15 +121,20 @@ class RackbeatClient:
             params["date_to"] = date_to
         return self._make_request("GET", "reports/valuation", params=params)
 
-    def get_grand_total(self, date_to: Optional[str] = None) -> float:
-        params = {}
-        if date_to:
-            params["date_to"] = date_to
-        data = self._make_request("GET", "reports/valuation/total", params=params)
-        for key in ("total_value", "value", "total"):
-            if key in data:
-                return float(data[key] or 0)
-        return 0.0
+    # DISABLED: The grand total endpoint (reports/valuation/total) has a bug and
+    # returns a wrong total. The grand total is computed from the per-location
+    # valuations instead. Re-enable this (and the commented-out comparison in
+    # main()) once the endpoint has been fixed.
+    #
+    # def get_grand_total(self, date_to: Optional[str] = None) -> float:
+    #     params = {}
+    #     if date_to:
+    #         params["date_to"] = date_to
+    #     data = self._make_request("GET", "reports/valuation/total", params=params)
+    #     for key in ("total_value", "value", "total"):
+    #         if key in data:
+    #             return float(data[key] or 0)
+    #     return 0.0
     
     def get_all_descendants(self, location_number: int) -> List[Location]:
         """
@@ -292,13 +297,14 @@ def main():
             print("-" * 60)
 
         computed_total = round(sum(val["total_value"] for val in valuations), 2)
-        api_total = client.get_grand_total(DATE_TO)
-        diff = computed_total - api_total
+        # DISABLED: the grand total endpoint has a bug (see get_grand_total).
+        # api_total = client.get_grand_total(DATE_TO)
+        # diff = computed_total - api_total
 
         print("\n" + "=" * 80)
         print(f"GRAND TOTAL (computed from all locations):      {computed_total:>15,.2f}")
-        print(f"GRAND TOTAL (from API endpoint):                {api_total:>15,.2f}")
-        print(f"Difference:                                     {diff:>+15,.2f}")
+        # print(f"GRAND TOTAL (from API endpoint):                {api_total:>15,.2f}")
+        # print(f"Difference:                                     {diff:>+15,.2f}")
         print("=" * 80)
 
         # Save results to semicolon-separated CSV file
@@ -329,8 +335,9 @@ def main():
                     ])
             writer.writerow([])
             writer.writerow(["GRAND TOTAL (computed)", "", "", "", computed_total, running])
-            writer.writerow(["GRAND TOTAL (API endpoint)", "", "", "", api_total, ""])
-            writer.writerow(["Difference", "", "", "", diff, ""])
+            # DISABLED: the grand total endpoint has a bug (see get_grand_total).
+            # writer.writerow(["GRAND TOTAL (API endpoint)", "", "", "", api_total, ""])
+            # writer.writerow(["Difference", "", "", "", diff, ""])
         
         print(f"\nResults saved to: {output_file}")
         
